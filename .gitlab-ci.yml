@@ -1,11 +1,19 @@
+include:
+  - project: 'Web-Projects/pipeline-scripts'
+    ref: master
+    file: '/templates/security.yml'
+
 image: docker:stable
 stages:
   - build
+  - security
   - deploy
   - lint
   - test
 
 variables:
+  DEFECTDOJO_PRODUCT_TYPE: "CDB"
+  SEC_CS_IMAGE: "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
   GIT_STRATEGY: none
   MONGODB_ROOT_PASSWORD: example
   MONGODB_REPLICA_SET_MODE: primary
@@ -222,3 +230,10 @@ deploy_sandbox2:
     - git commit -m "Audit API image tag changed to $CI_COMMIT_TAG"
     - git push origin master
   when: manual
+
+container_scanning:
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH && $SECURITY_SCAN == "true"
+      variables:
+        CS_IMAGE: $CI_REGISTRY_IMAGE:ci-$CI_COMMIT_REF_SLUG-$CI_COMMIT_SHORT_SHA
